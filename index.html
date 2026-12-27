@@ -873,7 +873,7 @@ html.js.motore-ko #nomotore{display:block}
   /* la tabella del 2019 vale oltre i 65 anni e lo strumento non chiede l'eta': la frase dice da se' a chi vale (scelta del medico, 27/12/2026) */
   var DOSE_BASSA = "Oltre i 65 anni, con insufficienza renale significativa o possibili interazioni, si parte dalla <b>dose bassa</b> e si sale " + corPill("I","C") + pgs(P153) + ": la dose nel Tool Ipolipemizzanti.";
   /* tipo 2 con eGFR sotto 45: la cautela della ESC 2026 sull'alta intensita' (scelta del medico, 27/12/2026) */
-  var CAUTELA_RENE = "Col rene malato: intensità <b>moderata o alta</b>" + pgs("ESC 2026, cuore e rene, p. 27") + "; l'alta si può considerare caso per caso, se si punta a un LDL-C &lt;70 mg/dL (&lt;1,8 mmol/L)" + pgs("ESC 2026, cuore e rene, testo, p. 26") + ". Se non è adatta, moderata con ezetimibe (sintesi).";
+  var CAUTELA_RENE = "Col rene malato: intensità <b>moderata o alta</b>" + pgs("ESC 2026, cuore e rene, p. 27") + ". L'obiettivo qui è più basso di 70 mg/dL (1,8 mmol/L), quindi l'alta si può considerare caso per caso" + pgs("ESC 2026, cuore e rene, testo, p. 26") + ". Se non è adatta, moderata con ezetimibe (sintesi).";
   function reneNoto(s) { return !!s.dm2 && s.egfr === "meno"; }
   function gradino(s, r) {
     var ob = r.ob, cd = r.cd, dec = r.dec, k = ob.k, P = [];

@@ -870,12 +870,18 @@ html.js.motore-ko #nomotore{display:block}
 
   /* Il gradino successivo: 2019 p. 145 (scala e classi), FU Rec. Table 2
      p. 4369, 2019 p. 153 (oltre 75 anni). */
+  /* la tabella del 2019 vale oltre i 65 anni e lo strumento non chiede l'eta': la frase dice da se' a chi vale (scelta del medico, 27/12/2026) */
+  var DOSE_BASSA = "Oltre i 65 anni, con insufficienza renale significativa o possibili interazioni, si parte dalla <b>dose bassa</b> e si sale " + corPill("I","C") + pgs(P153) + ": la dose nel Tool Ipolipemizzanti.";
+  /* tipo 2 con eGFR sotto 45: la cautela della ESC 2026 sull'alta intensita' (scelta del medico, 27/12/2026) */
+  var CAUTELA_RENE = "Col rene malato: intensità <b>moderata o alta</b>" + pgs("ESC 2026, cuore e rene, p. 27") + "; l'alta si può considerare caso per caso, se si punta a un LDL-C &lt;70 mg/dL (&lt;1,8 mmol/L)" + pgs("ESC 2026, cuore e rene, testo, p. 26") + ". Se non è adatta, moderata con ezetimibe (sintesi).";
+  function reneNoto(s) { return !!s.dm2 && s.egfr === "meno"; }
   function gradino(s, r) {
     var ob = r.ob, cd = r.cd, dec = r.dec, k = ob.k, P = [];
     var m = (k === "sec" || k === "prim" || k === "fh"), aM = m || k === "alto";
     var sotto = cd.v === "si" || cd.v === "stimaSi", serveE = !!(ob.E && cd.e1 === false);
     /* senza terapia, cella «farmaco da considerare» (C o D) della Tab. 4: la statina e' «se si inizia» (ricontrollo R1) */
-    var seSiInizia = !!(dec && (dec.cod === "C" || dec.cod === "D"));
+    var rn = reneNoto(s) && k !== "sec";
+    var seSiInizia = !rn && !!(dec && (dec.cod === "C" || dec.cod === "D"));
     var pre = serveE && sotto ? "per &lt;40: " : "";
     if (cd.c1 === null) return { cod:"nd", chip:"—", k:"kx", passi:[passo("Serve l'LDL-C di oggi (passo 2).")] };
     if (dec && dec.cod === "S") return { cod:"sv", chip:"stile di vita", k:"k1",
@@ -912,23 +918,26 @@ html.js.motore-ko #nomotore{display:block}
     if (s.statina === "no") {
       /* scelta del medico, 27/11/2026: governa la riga 2019; stesse parole del Tool SCORE2 */
       if (s.over75 && aM) P.push(passo(pre + "<b>Oltre i 75 anni</b>, in prevenzione primaria e dal rischio alto in su, iniziare la <b>statina</b> si può considerare " + corPill("IIb","B") + pgs(P153) +
-        ". La Rec. Table 1 del FU non distingue per età" + pgs(RT1) + ": governa la riga del 2019. Con <b>malattia renale cronica ed eGFR &lt;60</b>, né dialisi né trapianto, vale invece la riga del rene: " + corPill("I","A") + pgs(K26) + ". Nell'anziano fragile la scelta resta individuale (lettura nostra).", true)); /* il rene: scelta del medico, 27/12/2026 */
+        ". La Rec. Table 1 del FU non distingue per età" + pgs(RT1) + (rn ? ": qui, né in dialisi né con un trapianto, vale la riga del rene" : ": governa la riga del 2019. Con <b>malattia renale cronica ed eGFR &lt;60</b>, né dialisi né trapianto, vale invece la riga del rene: " + corPill("I","A") + pgs(K26)) + ". Nell'anziano fragile la scelta resta individuale (lettura nostra).", true)); /* il rene: scelta del medico, 27/12/2026 */
       else if (s.over75) P.push(passo(pre + "<b>Oltre i 75 anni</b> e sotto il rischio alto, la 2019 non ha una riga per iniziare la statina" + pgs(P153) + "; la Rec. Table 1 del FU non distingue per età" + pgs(RT1) + ". Decide il medico.", true));
       if (s.over75) P.push(cfr("oltre i 75 anni", "Iniziare una statina a moderata intensità può essere ragionevole con una spettanza di vita di almeno 2,5 anni, dopo averne discusso, COR 2b, LOE B-NR" + pgs(AHA + ", p. 2697") +
         ", senza la condizione del rischio alto; se la decisione resta incerta, un CAC zero o minimo (1–10) può servire a non trattare, COR 2b, LOE B-NR.", "il 2019, che il FU non tocca, e col rene malato la ESC 2026"));
       else P.push(passo(pre + (seSiInizia ? "Se il farmaco si inizia (la classe di iniziarlo è quella della Rec. Table 1, qui sopra): statina" : "Statina") +
         " <b>ad alta intensità</b>, salendo fino alla dose più alta tollerata, per arrivare all'obiettivo " + corPill("I","A") + pgs(P145) + (seSiInizia ? ": la I A è della scelta della statina, non dell'iniziare" : ""), true));
-      if (s.over75) P.push(passo("Con rene compromesso o interazioni, la statina si inizia a dose bassa e si sale " + corPill("I","C") + pgs(P153) + ": la dose nel Tool Ipolipemizzanti."));
+      P.push(passo(DOSE_BASSA));
+      if (reneNoto(s)) P.push(passo(CAUTELA_RENE));
       P.push(passo(GRAD_4_6));
       return { cod:"statina", chip: s.over75 ? (aM ? "oltre 75 anni: IIb B, salvo il rene" : "oltre 75 anni: decide il medico") : (seSiInizia ? "statina, se si inizia" : "statina alta"), k:"k3", passi:P };
     }
     if (s.statina === "mod" && !s.max) {
       P.push(passo(pre + "Dalla statina a intensità moderata all'<b>alta intensità</b>, fino alla dose massima tollerata " + corPill("I","A") + pgs(P145), true));
+      if (reneNoto(s)) P.push(passo(CAUTELA_RENE));
       P.push(passo(GRAD_4_6));
       return { cod:"sali", chip:"statina alta", k:"k3", passi:P };
     }
     if (s.statina === "alta" && !s.max) {
       P.push(passo(pre + "Salire fino alla <b>dose massima tollerata</b> della statina " + corPill("I","A") + pgs(P145) + ". La Fig. 2 non distingue le dosi dentro l'alta intensità: quanto cambia, non lo dice.", true));
+      if (reneNoto(s)) P.push(passo(CAUTELA_RENE));
       P.push(passo(GRAD_4_6));
       return { cod:"dosemax", chip:"dose massima tollerata", k:"k3", passi:P };
     }
@@ -988,10 +997,11 @@ html.js.motore-ko #nomotore{display:block}
     r.comb = combinazioni(s, r.ob, r.b);
     r.grad = gradino(s, r);
     /* tipo 2 con eGFR sotto 45, il solo rene che lo strumento chiede: la riga del rene vale a ogni eta' e LDL-C (scelta del medico, 27/12/2026) */
-    if (s.dm2 && s.egfr === "meno" && s.statina === "no" && !s.over75 && !s.intol && r.ob && r.ob.k !== "sec") {
-      r.grad.passi.unshift(passo("Con <b>malattia renale cronica ed eGFR &lt;60</b>, né dialisi né trapianto, la statina è <b>raccomandata</b> " + corPill("I","A") + ", qualunque siano l'LDL-C e l'età" + pgs(K26) + ": dove la tabella generale è più cauta, vale questa riga.", true));
-      if (r.grad.chip !== "statina alta") { r.grad.chip = "statina: riga del rene, I A"; r.grad.k = "k3"; }
-    }
+    if (reneNoto(s) && s.statina === "no" && !s.intol && r.ob && r.ob.k !== "sec") {
+      r.grad.passi.unshift(passo("Con <b>malattia renale cronica ed eGFR &lt;60</b>, né dialisi né trapianto, la statina è <b>raccomandata</b> " + corPill("I","A") + ", qualunque siano l'LDL-C e l'età" + pgs(K26) + ": dove la tabella generale è più cauta, vale questa riga. <b>In dialisi o con un trapianto di rene</b> valgono altre righe: Tool SCORE2.", true));
+      r.grad.chip = "statina: I A, se né dialisi né trapianto"; r.grad.k = "k3";
+      if (r.grad.cod !== "statina") r.grad.passi.splice(1, 0, passo(DOSE_BASSA), passo(CAUTELA_RENE));
+    } else if (reneNoto(s) && r.grad.passi.length) r.grad.passi.splice(1, 0, passo("<b>In dialisi o con un trapianto di rene</b> valgono altre righe: Tool SCORE2."));
     r.aperto = /^(sv|mantieni|mantieniStima)$/.test(r.grad.cod) ? aperto(s) : null;
     if (r.aperto) {
       r.grad.chip += seRischio(s); r.grad.k = "k1";
